@@ -4,9 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- TODO (Sesi 3): pasang Tailwind lewat CDN di sini -->
+   <script src="https://cdn.tailwindcss.com"></script>
   <title>Hello World — Dasbor Harga Pangan Kelompok 11</title>
 </head>
 <body>
+   <header>
+    <h1>Hello World</h1>
+  </header>
+  <main>
+    <p>Dasbor Harga Pangan Daerah: Beras dan Pangan Pokok per Provinsi (SDG 2.c).</p>
+    <p>Kelompok 11 · Jalur B — Petugas Pemantauan</p>
+  </main>
   <!-- Petunjuk mentor (Jalur B — petugas pemantauan). Hapus Hello World dan petunjuk yang sudah selesai. -->
   <!-- TODO (Sesi 2–3): <header> berisi judul aplikasi + keterangan "data historis WFP/HDX, bukan harga hari ini" -->
   <!-- TODO (Sesi 2–3): form pilih provinsi dan periode (bulan dari–sampai); setiap input punya <label> -->
@@ -16,14 +24,84 @@
   <!-- TODO (Sesi 4–6): tempat kalimat ringkas "paling bergejolak: …" -->
   <!-- TODO (Sesi 4–6): tempat pesan memuat / data kosong / error -->
   <!-- TODO (Sesi 7–8): daftar catatan tindak lanjut + form tambah/ubah (provinsi, komoditas, catatan, status) -->
+   <!-- ===== MULAI: Fitur Pantauan (Fadhil) ===== -->
+    <section id="pantauan">
+      <h2>Catatan Pantauan</h2>
+      <p>Catatan tindak lanjut petugas per komoditas dan provinsi.</p>
+
+      <form id="pantauan-form" novalidate>
+        <!-- Kosong saat tambah; terisi id catatan saat mengubah -->
+        <input type="hidden" id="pantauan-id">
+
+        <div>
+          <label for="pantauan-provinsi">Provinsi</label>
+          <select id="pantauan-provinsi" name="provinsi">
+            <option value="">-- Pilih provinsi --</option>
+          </select>
+          <p id="pantauan-error-provinsi"></p>
+        </div>
+
+        <div>
+          <label for="pantauan-komoditas">Komoditas</label>
+          <select id="pantauan-komoditas" name="komoditas">
+            <option value="">-- Pilih komoditas --</option>
+          </select>
+          <p id="pantauan-error-komoditas"></p>
+        </div>
+
+        <div>
+          <label for="pantauan-catatan">Catatan tindak lanjut</label>
+          <textarea id="pantauan-catatan" name="catatan" rows="3"></textarea>
+          <p id="pantauan-error-catatan"></p>
+        </div>
+
+        <div>
+          <label for="pantauan-status">Status</label>
+          <select id="pantauan-status" name="status">
+            <option value="Belum Ditindaklanjuti">Belum Ditindaklanjuti</option>
+            <option value="Dalam Proses">Dalam Proses</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+          <p id="pantauan-error-status"></p>
+        </div>
+
+        <p id="pantauan-error-form"></p>
+
+        <button type="submit" id="pantauan-simpan">Simpan catatan</button>
+        <button type="button" id="pantauan-batal" hidden>Batal ubah</button>
+      </form>
+
+      <!-- Tempat pesan: "Memuat...", "Belum ada catatan", atau error -->
+      <p id="pantauan-pesan"></p>
+
+      <table id="pantauan-tabel">
+        <thead>
+          <tr>
+            <th>Provinsi</th>
+            <th>Komoditas</th>
+            <th>Catatan</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="pantauan-tbody">
+          <!-- CONTOH SEMENTARA, hapus di tahap 2B -->
+          <tr>
+            <td>Contoh Provinsi</td>
+            <td>Beras medium</td>
+            <td>Contoh catatan</td>
+            <td>Dalam Proses</td>
+            <td>
+              <button type="button">Ubah</button>
+              <button type="button">Hapus</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <!-- ===== SELESAI: Fitur Pantauan (Fadhil) ===== -->
   <!-- TODO: <footer> atribusi WFP/HDX dan keterangan "rata-rata pasar, bukan harga resmi provinsi" -->
-  <header>
-    <h1>Hello World</h1>
-  </header>
-  <main>
-    <p>Dasbor Harga Pangan Daerah: Beras dan Pangan Pokok per Provinsi (SDG 2.c).</p>
-    <p>Kelompok 11 · Jalur B — Petugas Pemantauan</p>
-  </main>
+
   <script src="app.js"></script>
 </body>
 </html>
