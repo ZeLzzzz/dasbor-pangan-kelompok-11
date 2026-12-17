@@ -1,4 +1,5 @@
 import express from 'express';
+import { createStore } from '../lib/adapter.js';
 import { KOMODITAS, PROVINSI, BULAN, SUMBER } from '../lib/harga.js';
 
 export const app = express();
@@ -26,3 +27,20 @@ app.get('/api/referensi', (req, res) => {
 //   - PUT /api/pantauan/:id -> 200; 400 kalau tidak valid; 404 kalau id tidak ada.
 //   - DELETE /api/pantauan/:id -> 204; 404 kalau id tidak ada.
 //   - Simpan hanya field yang diizinkan; jangan langsung menyimpan seluruh req.body.
+// ===== MULAI: CRUD pantauan (Fadhil) =====
+let pantauanStore;
+function getPantauanStore() {
+  pantauanStore ??= createStore('pantauan');
+  return pantauanStore;
+}
+
+app.get('/api/pantauan', async (req, res) => {
+  try {
+    const daftar = await getPantauanStore().list();
+    res.status(200).json(daftar);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ pesan: 'Gagal membaca daftar pantauan.' });
+  }
+});
+// ===== SELESAI: CRUD pantauan (Fadhil) =====
