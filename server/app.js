@@ -35,15 +35,6 @@ function getPantauanStore() {
   return pantauanStore;
 }
 
-app.get('/api/pantauan', async (req, res) => {
-  try {
-    const daftar = await getPantauanStore().list();
-    res.status(200).json(daftar);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ pesan: 'Gagal membaca daftar pantauan.' });
-  }
-});
 const STATUS_PANTAUAN = ['Belum Ditindaklanjuti', 'Dalam Proses', 'Selesai'];
 const MAKS_CATATAN = 500;
 
@@ -83,6 +74,16 @@ function validasiPantauan(body) {
   };
 }
 
+app.get('/api/pantauan', async (req, res) => {
+  try {
+    const daftar = await getPantauanStore().list();
+    res.status(200).json(daftar);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ pesan: 'Gagal membaca daftar pantauan.' });
+  }
+});
+
 app.post('/api/pantauan', async (req, res) => {
   const { data, galat } = validasiPantauan(req.body);
   if (!data) {
@@ -94,6 +95,23 @@ app.post('/api/pantauan', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ pesan: 'Gagal menyimpan catatan pantauan.' });
+  }
+});
+
+app.put('/api/pantauan/:id', async (req, res) => {
+  const { data, galat } = validasiPantauan(req.body);
+  if (!data) {
+    return res.status(400).json({ pesan: 'Data tidak valid.', galat });
+  }
+  try {
+    const item = await getPantauanStore().update(req.params.id, data);
+    if (!item) {
+      return res.status(404).json({ pesan: 'Catatan pantauan tidak ditemukan.' });
+    }
+    res.status(200).json(item);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ pesan: 'Gagal mengubah catatan pantauan.' });
   }
 });
 // ===== SELESAI: CRUD pantauan (Fadhil) =====

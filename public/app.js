@@ -28,11 +28,14 @@
 const pantauanTbody = document.getElementById('pantauan-tbody');
 const pantauanPesan = document.getElementById('pantauan-pesan');
 const pantauanForm = document.getElementById('pantauan-form');
+const pantauanId = document.getElementById('pantauan-id');
 const pantauanTombolSimpan = document.getElementById('pantauan-simpan');
+const pantauanTombolBatal = document.getElementById('pantauan-batal');
 const FIELD_PANTAUAN = ['provinsi', 'komoditas', 'catatan', 'status'];
 
 let daftarProvinsi = [];
 let daftarKomoditas = [];
+let daftarPantauan = [];
 
 // Mencari label dari id, misalnya 'bali' -> 'BALI'. Kalau tidak ketemu, tampilkan id-nya.
 function labelDari(daftar, id) {
@@ -84,6 +87,7 @@ async function muatDaftarPantauan() {
       throw new Error(`Server membalas status ${response.status}`);
     }
     const daftar = await response.json();
+    daftarPantauan = daftar;
 
     if (daftar.length === 0) {
       tampilkanPesanPantauan('Belum ada catatan pantauan.');
@@ -142,11 +146,52 @@ function tampilkanErrorPantauan(galat) {
   });
 }
 
+// Kembali ke mode tambah (form kosong, tombol Batal disembunyikan).
+function keluarModeUbah() {
+  pantauanForm.reset();
+  pantauanId.value = '';
+  pantauanTombolSimpan.textContent = 'Simpan catatan';
+  pantauanTombolBatal.hidden = true;
+  bersihkanErrorPantauan();
+}
+
+// Masuk mode ubah: isi form dengan data catatan yang dipilih.
+function masukModeUbah(item) {
+  bersihkanErrorPantauan();
+  pantauanId.value = item.id;
+  document.getElementById('pantauan-provinsi').value = item.provinsi;
+  document.getElementById('pantauan-komoditas').value = item.komoditas;
+  document.getElementById('pantauan-catatan').value = item.catatan;
+  document.getElementById('pantauan-status').value = item.status;
+  pantauanTombolSimpan.textContent = 'Simpan perubahan';
+  pantauanTombolBatal.hidden = false;
+  pantauanForm.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('pantauan-catatan').focus();
+}
+
+// Tombol Ubah dan Hapus di tabel (satu pendengar untuk semua baris).
+pantauanTbody.addEventListener('click', (event) => {
+  const tombol = event.target.closest('button');
+  if (!tombol) return;
+
+  if (tombol.dataset.aksi === 'ubah') {
+    const item = daftarPantauan.find((x) => x.id === tombol.dataset.id);
+    if (item) masukModeUbah(item);
+  }
+  // Aksi 'hapus' dikerjakan di tahap berikutnya.
+});
+
+pantauanTombolBatal.addEventListener('click', keluarModeUbah);
+
+// Submit form: POST kalau tambah baru, PUT kalau sedang mengubah.
 pantauanForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   bersihkanErrorPantauan();
 
-  const dataBaru = {
+  const idDiubah = pantauanId.value;
+  const sedangUbah = idDiubah !== '';
+
+  const dataKirim = {
     provinsi: document.getElementById('pantauan-provinsi').value,
     komoditas: document.getElementById('pantauan-komoditas').value,
     catatan: document.getElementById('pantauan-catatan').value,
@@ -155,22 +200,32 @@ pantauanForm.addEventListener('submit', async (event) => {
 
   pantauanTombolSimpan.disabled = true;
   try {
-    const response = await fetch('api/pantauan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dataBaru),
-    });
+    const response = await fetch(
+      sedangUbah ? `api/pantauan/${encodeURIComponent(idDiubah)}` : 'api/pantauan',
+      {
+        method: sedangUbah ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dataKirim),
+      },
+    );
 
     if (response.status === 400) {
       const hasil = await response.json();
       tampilkanErrorPantauan(hasil.galat || {});
       return;
     }
+    if (response.status === 404) {
+      keluarModeUbah();
+      document.getElementById('pantauan-error-form').textContent =
+        'Catatan tidak ditemukan, mungkin sudah dihapus. Daftar dimuat ulang.';
+      await muatDaftarPantauan();
+      return;
+    }
     if (!response.ok) {
       throw new Error(`Server membalas status ${response.status}`);
     }
 
-    pantauanForm.reset();
+    keluarModeUbah();
     await muatDaftarPantauan();
   } catch (err) {
     console.error(err);
