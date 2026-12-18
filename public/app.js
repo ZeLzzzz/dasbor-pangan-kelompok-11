@@ -27,6 +27,18 @@
 // ===== MULAI: CRUD pantauan (Fadhil) =====
 const pantauanTbody = document.getElementById('pantauan-tbody');
 const pantauanPesan = document.getElementById('pantauan-pesan');
+const pantauanForm = document.getElementById('pantauan-form');
+const pantauanTombolSimpan = document.getElementById('pantauan-simpan');
+const FIELD_PANTAUAN = ['provinsi', 'komoditas', 'catatan', 'status'];
+
+let daftarProvinsi = [];
+let daftarKomoditas = [];
+
+// Mencari label dari id, misalnya 'bali' -> 'BALI'. Kalau tidak ketemu, tampilkan id-nya.
+function labelDari(daftar, id) {
+  const ketemu = daftar.find((x) => x.id === id);
+  return ketemu ? ketemu.label : id;
+}
 
 function tampilkanPesanPantauan(teks) {
   pantauanPesan.textContent = teks;
@@ -36,7 +48,12 @@ function tampilkanPesanPantauan(teks) {
 function buatBarisPantauan(item) {
   const tr = document.createElement('tr');
 
-  [item.provinsi, item.komoditas, item.catatan, item.status].forEach((isi) => {
+  [
+    labelDari(daftarProvinsi, item.provinsi),
+    labelDari(daftarKomoditas, item.komoditas),
+    item.catatan,
+    item.status,
+  ].forEach((isi) => {
     const td = document.createElement('td');
     td.textContent = isi;
     tr.appendChild(td);
@@ -81,5 +98,89 @@ async function muatDaftarPantauan() {
   }
 }
 
-muatDaftarPantauan();
+// Mengisi dropdown dari daftar {id, label}.
+function isiDropdown(idSelect, daftar) {
+  const select = document.getElementById(idSelect);
+  daftar.forEach((x) => {
+    const option = document.createElement('option');
+    option.value = x.id;
+    option.textContent = x.label;
+    select.appendChild(option);
+  });
+}
+
+// Mengambil daftar provinsi dan komoditas dari server.
+async function muatReferensiPantauan() {
+  try {
+    const response = await fetch('api/referensi');
+    if (!response.ok) {
+      throw new Error(`Server membalas status ${response.status}`);
+    }
+    const ref = await response.json();
+    daftarProvinsi = ref.provinsi;
+    daftarKomoditas = ref.komoditas;
+    isiDropdown('pantauan-provinsi', daftarProvinsi);
+    isiDropdown('pantauan-komoditas', daftarKomoditas);
+  } catch (err) {
+    console.error(err);
+    tampilkanPesanPantauan('Gagal memuat pilihan provinsi dan komoditas. Muat ulang halaman.');
+  }
+}
+
+// Menghapus semua pesan error di form.
+function bersihkanErrorPantauan() {
+  FIELD_PANTAUAN.concat('form').forEach((nama) => {
+    document.getElementById(`pantauan-error-${nama}`).textContent = '';
+  });
+}
+
+// Menampilkan pesan error per field dari balasan server.
+function tampilkanErrorPantauan(galat) {
+  Object.entries(galat).forEach(([nama, pesan]) => {
+    const tempat = document.getElementById(`pantauan-error-${nama}`);
+    if (tempat) tempat.textContent = pesan;
+  });
+}
+
+pantauanForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  bersihkanErrorPantauan();
+
+  const dataBaru = {
+    provinsi: document.getElementById('pantauan-provinsi').value,
+    komoditas: document.getElementById('pantauan-komoditas').value,
+    catatan: document.getElementById('pantauan-catatan').value,
+    status: document.getElementById('pantauan-status').value,
+  };
+
+  pantauanTombolSimpan.disabled = true;
+  try {
+    const response = await fetch('api/pantauan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dataBaru),
+    });
+
+    if (response.status === 400) {
+      const hasil = await response.json();
+      tampilkanErrorPantauan(hasil.galat || {});
+      return;
+    }
+    if (!response.ok) {
+      throw new Error(`Server membalas status ${response.status}`);
+    }
+
+    pantauanForm.reset();
+    await muatDaftarPantauan();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('pantauan-error-form').textContent =
+      'Gagal menyimpan catatan. Periksa koneksi, lalu coba lagi.';
+  } finally {
+    pantauanTombolSimpan.disabled = false;
+  }
+});
+
+// Urutan awal: referensi dulu (supaya label tersedia), baru daftar catatan.
+muatReferensiPantauan().then(muatDaftarPantauan);
 // ===== SELESAI: CRUD pantauan (Fadhil) =====
