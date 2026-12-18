@@ -27,6 +27,7 @@ app.get('/api/referensi', (req, res) => {
 //   - PUT /api/pantauan/:id -> 200; 400 kalau tidak valid; 404 kalau id tidak ada.
 //   - DELETE /api/pantauan/:id -> 204; 404 kalau id tidak ada.
 //   - Simpan hanya field yang diizinkan; jangan langsung menyimpan seluruh req.body.
+
 // ===== MULAI: CRUD pantauan (Fadhil) =====
 let pantauanStore;
 function getPantauanStore() {
@@ -41,6 +42,58 @@ app.get('/api/pantauan', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ pesan: 'Gagal membaca daftar pantauan.' });
+  }
+});
+const STATUS_PANTAUAN = ['Belum Ditindaklanjuti', 'Dalam Proses', 'Selesai'];
+const MAKS_CATATAN = 500;
+
+// Memeriksa isi kiriman. Mengembalikan { data, galat }.
+// galat berisi pesan per field; kalau kosong berarti data valid.
+function validasiPantauan(body) {
+  const galat = {};
+
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { data: null, galat: { form: 'Isi permintaan harus berupa objek JSON.' } };
+  }
+
+  if (!PROVINSI.some((p) => p.id === body.provinsi)) {
+    galat.provinsi = 'Provinsi wajib dipilih dari daftar.';
+  }
+  if (!KOMODITAS.some((k) => k.id === body.komoditas)) {
+    galat.komoditas = 'Komoditas wajib dipilih dari daftar.';
+  }
+
+  const catatan = typeof body.catatan === 'string' ? body.catatan.trim() : '';
+  if (catatan === '') {
+    galat.catatan = 'Catatan tindak lanjut wajib diisi.';
+  } else if (catatan.length > MAKS_CATATAN) {
+    galat.catatan = `Catatan maksimal ${MAKS_CATATAN} karakter.`;
+  }
+
+  if (!STATUS_PANTAUAN.includes(body.status)) {
+    galat.status = 'Status harus salah satu dari: ' + STATUS_PANTAUAN.join(', ') + '.';
+  }
+
+  if (Object.keys(galat).length > 0) {
+    return { data: null, galat };
+  }
+  return {
+    data: { provinsi: body.provinsi, komoditas: body.komoditas, catatan, status: body.status },
+    galat: {},
+  };
+}
+
+app.post('/api/pantauan', async (req, res) => {
+  const { data, galat } = validasiPantauan(req.body);
+  if (!data) {
+    return res.status(400).json({ pesan: 'Data tidak valid.', galat });
+  }
+  try {
+    const item = await getPantauanStore().create(data);
+    res.status(201).json(item);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ pesan: 'Gagal menyimpan catatan pantauan.' });
   }
 });
 // ===== SELESAI: CRUD pantauan (Fadhil) =====
