@@ -23,3 +23,63 @@
 // TODO (Sesi 7–8): tampilkan teks dari pengguna dengan textContent, bukan innerHTML
 
 // TODO (Sesi 8): ganti alamat sandbox ke API sendiri dengan path relatif, misalnya fetch('api/harga?...')
+
+// ===== MULAI: CRUD pantauan (Fadhil) =====
+const pantauanTbody = document.getElementById('pantauan-tbody');
+const pantauanPesan = document.getElementById('pantauan-pesan');
+
+function tampilkanPesanPantauan(teks) {
+  pantauanPesan.textContent = teks;
+}
+
+// Membuat satu baris tabel dari satu catatan.
+function buatBarisPantauan(item) {
+  const tr = document.createElement('tr');
+
+  [item.provinsi, item.komoditas, item.catatan, item.status].forEach((isi) => {
+    const td = document.createElement('td');
+    td.textContent = isi;
+    tr.appendChild(td);
+  });
+
+  const tdAksi = document.createElement('td');
+  ['Ubah', 'Hapus'].forEach((label) => {
+    const tombol = document.createElement('button');
+    tombol.type = 'button';
+    tombol.textContent = label;
+    tombol.dataset.id = item.id;
+    tombol.dataset.aksi = label.toLowerCase();
+    tdAksi.appendChild(tombol);
+  });
+  tr.appendChild(tdAksi);
+
+  return tr;
+}
+
+// Mengambil daftar dari server lalu menampilkannya.
+async function muatDaftarPantauan() {
+  tampilkanPesanPantauan('Memuat...');
+  pantauanTbody.replaceChildren();
+
+  try {
+    const response = await fetch('api/pantauan');
+    if (!response.ok) {
+      throw new Error(`Server membalas status ${response.status}`);
+    }
+    const daftar = await response.json();
+
+    if (daftar.length === 0) {
+      tampilkanPesanPantauan('Belum ada catatan pantauan.');
+      return;
+    }
+
+    daftar.forEach((item) => pantauanTbody.appendChild(buatBarisPantauan(item)));
+    tampilkanPesanPantauan('');
+  } catch (err) {
+    console.error(err);
+    tampilkanPesanPantauan('Gagal memuat catatan pantauan. Periksa koneksi, lalu muat ulang halaman.');
+  }
+}
+
+muatDaftarPantauan();
+// ===== SELESAI: CRUD pantauan (Fadhil) =====
