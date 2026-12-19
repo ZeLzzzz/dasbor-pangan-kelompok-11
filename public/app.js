@@ -169,6 +169,28 @@ function masukModeUbah(item) {
   document.getElementById('pantauan-catatan').focus();
 }
 
+// Menghapus satu catatan setelah pengguna mengonfirmasi.
+async function hapusPantauan(id) {
+  const item = daftarPantauan.find((x) => x.id === id);
+  const nama = item
+    ? `${labelDari(daftarProvinsi, item.provinsi)} - ${labelDari(daftarKomoditas, item.komoditas)}`
+    : 'catatan ini';
+  if (!confirm(`Hapus catatan "${nama}"?`)) return;
+
+  tampilkanPesanPantauan('Menghapus...');
+  try {
+    const response = await fetch(`api/pantauan/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Server membalas status ${response.status}`);
+    }
+    if (pantauanId.value === id) keluarModeUbah();
+    await muatDaftarPantauan();
+  } catch (err) {
+    console.error(err);
+    tampilkanPesanPantauan('Gagal menghapus catatan. Periksa koneksi, lalu coba lagi.');
+  }
+}
+
 // Tombol Ubah dan Hapus di tabel (satu pendengar untuk semua baris).
 pantauanTbody.addEventListener('click', (event) => {
   const tombol = event.target.closest('button');
@@ -178,7 +200,9 @@ pantauanTbody.addEventListener('click', (event) => {
     const item = daftarPantauan.find((x) => x.id === tombol.dataset.id);
     if (item) masukModeUbah(item);
   }
-  // Aksi 'hapus' dikerjakan di tahap berikutnya.
+  if (tombol.dataset.aksi === 'hapus') {
+    hapusPantauan(tombol.dataset.id);
+  }
 });
 
 pantauanTombolBatal.addEventListener('click', keluarModeUbah);

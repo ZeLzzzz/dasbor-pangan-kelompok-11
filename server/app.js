@@ -114,4 +114,16 @@ app.put('/api/pantauan/:id', async (req, res) => {
     res.status(500).json({ pesan: 'Gagal mengubah catatan pantauan.' });
   }
 });
+app.delete('/api/pantauan/:id', async (req, res) => {
+  try {
+    const berhasil = await getPantauanStore().remove(req.params.id);
+    if (!berhasil) {
+      return res.status(404).json({ pesan: 'Catatan pantauan tidak ditemukan.' });
+    }
+    res.status(204).end();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ pesan: 'Gagal menghapus catatan pantauan.' });
+  }
+});
 // ===== SELESAI: CRUD pantauan (Fadhil) =====
