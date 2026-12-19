@@ -19,15 +19,6 @@ app.get('/api/referensi', (req, res) => {
 //     dari pasar_sama.rata_awal dan pasar_sama.rata_akhir. Nol atau kosong -> null, bukan dibagi.
 //   - Kirim hasilnya sebagai JSON beserta SUMBER (atribusi).
 
-// TODO kelompok (Sesi 7–8): CRUD /api/pantauan
-//   - Simpan lewat createStore('pantauan') dari ../lib/adapter.js (lihat README).
-//   - Field: provinsi, komoditas, catatan tindak lanjut, status. Validasi semuanya di server, jangan hanya di form.
-//   - GET /api/pantauan -> 200 berisi daftar.
-//   - POST -> 201 kalau berhasil; 400 + pesan per field kalau tidak valid (termasuk body kosong).
-//   - PUT /api/pantauan/:id -> 200; 400 kalau tidak valid; 404 kalau id tidak ada.
-//   - DELETE /api/pantauan/:id -> 204; 404 kalau id tidak ada.
-//   - Simpan hanya field yang diizinkan; jangan langsung menyimpan seluruh req.body.
-
 // ===== MULAI: CRUD pantauan (Fadhil) =====
 let pantauanStore;
 function getPantauanStore() {

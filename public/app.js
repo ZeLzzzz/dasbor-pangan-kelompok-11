@@ -16,12 +16,6 @@
 // TODO (Sesi 6): tampilkan kalimat "paling bergejolak: ..." dari CV tertinggi; CV null = "tidak dapat dihitung"
 // TODO (Sesi 6): kalau tidak ada data di periode itu, tampilkan pesan, jangan tabel kosong
 
-// TODO (Sesi 7–8): daftar pantauan dari GET /api/pantauan; kalau kosong, tampilkan "belum ada ..."
-// TODO (Sesi 7–8): form tambah (provinsi, komoditas, catatan tindak lanjut, status) -> POST /api/pantauan
-// TODO (Sesi 7–8): tombol Ubah -> isi form, lalu PUT /api/pantauan/:id; tombol Hapus -> konfirmasi, lalu DELETE
-// TODO (Sesi 7–8): tampilkan pesan error validasi dari server di dekat form
-// TODO (Sesi 7–8): tampilkan teks dari pengguna dengan textContent, bukan innerHTML
-
 // TODO (Sesi 8): ganti alamat sandbox ke API sendiri dengan path relatif, misalnya fetch('api/harga?...')
 
 // ===== MULAI: CRUD pantauan (Fadhil) =====
