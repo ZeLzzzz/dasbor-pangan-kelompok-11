@@ -1,6 +1,8 @@
+
 import express from 'express';
 import { createStore } from '../lib/adapter.js';
-import { KOMODITAS, PROVINSI, BULAN, SUMBER } from '../lib/harga.js';
+import { ambilHarga, KOMODITAS, PROVINSI, BULAN, SUMBER, METODE } from '../lib/harga.js';
+import { hitungPerubahan } from './hitung.js';
 
 export const app = express();
 app.use(express.json());
@@ -10,14 +12,76 @@ app.get('/api/referensi', (req, res) => {
   res.json({ komoditas: KOMODITAS, provinsi: PROVINSI, bulan: BULAN, sumber: SUMBER });
 });
 
-// TODO kelompok (Sesi 7): GET /api/harga?komoditas=…&provinsi=…&periode=YYYY-MM:YYYY-MM
-//   - Komoditas tidak dikenal (mutu lain) -> 400 dengan pesan "mutu lain tidak dicampur".
-//   - Provinsi tidak dikenal, periode salah format, atau bulan awal setelah bulan akhir -> 400.
-//   - Jalur B: komoditas boleh lebih dari satu, dipisah koma (beras-medium,gula-lokal,minyak-nabati).
-//   - Ambil data dengan ambilHarga() dari ../lib/harga.js (sudah berisi pasar_sama dan volatilitas).
-//   - Hitung persen perubahan dengan fungsi buatan kelompok, misalnya di server/hitung.js,
-//     dari pasar_sama.rata_awal dan pasar_sama.rata_akhir. Nol atau kosong -> null, bukan dibagi.
-//   - Kirim hasilnya sebagai JSON beserta SUMBER (atribusi).
+app.get('/api/harga', (req, res) => {
+  try {
+    const { komoditas, provinsi, periode } = req.query;
+
+    if (
+      typeof komoditas !== 'string' || !komoditas ||
+      typeof provinsi !== 'string' || !provinsi
+    ) {
+      return res.status(400).json({
+        pesan: 'Parameter komoditas dan provinsi wajib diisi.',
+      });
+    }
+
+    const daftarKomoditas = komoditas.split(',').map((k) => k.trim());
+
+    if (daftarKomoditas.some((k) => !KOMODITAS.some((item) => item.id === k))) {
+      return res.status(400).json({ pesan: 'Komoditas tidak dikenal: mutu lain tidak dicampur.' });
+    }
+
+    if (!PROVINSI.some((p) => p.id === provinsi)) {
+      return res.status(400).json({ pesan: 'Provinsi tidak dikenal.' });
+    }
+
+    // periode: kosong = seluruh data, YYYY-MM = satu bulan, YYYY-MM:YYYY-MM = rentang
+    let dari = BULAN[0];
+    let sampai = BULAN.at(-1);
+
+    if (periode !== undefined && periode !== '') {
+      if (typeof periode !== 'string') {
+        return res.status(400).json({ pesan: 'Format periode tidak valid.' });
+      }
+      const rentang = periode.match(/^(\d{4}-\d{2}):(\d{4}-\d{2})$/);
+      const satu = periode.match(/^(\d{4}-\d{2})$/);
+      if (rentang) {
+        dari = rentang[1];
+        sampai = rentang[2];
+      } else if (satu) {
+        dari = satu[1];
+        sampai = satu[1];
+      } else {
+        return res.status(400).json({ pesan: 'Format periode harus YYYY-MM atau YYYY-MM:YYYY-MM.' });
+      }
+      if (!BULAN.includes(dari) || !BULAN.includes(sampai)) {
+        return res.status(400).json({ pesan: 'Bulan di luar data yang tersedia.' });
+      }
+      if (dari > sampai) {
+        return res.status(400).json({ pesan: 'Bulan awal tidak boleh setelah bulan akhir.' });
+      }
+    }
+
+    const seri = daftarKomoditas.map((k) => {
+      const data = ambilHarga({ komoditas: k, provinsi, dari, sampai });
+      return {
+        ...data,
+        perubahan_persen: hitungPerubahan(data.pasar_sama.rata_awal, data.pasar_sama.rata_akhir),
+      };
+    });
+
+    return res.status(200).json({
+      provinsi,
+      periode: { dari, sampai },
+      seri,
+      metode: METODE,
+      sumber: SUMBER,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ pesan: 'Gagal mengambil data harga.' });
+  }
+});
 
 // ===== MULAI: CRUD pantauan (Fadhil) =====
 let pantauanStore;
