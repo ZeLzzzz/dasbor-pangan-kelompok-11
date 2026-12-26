@@ -3,156 +3,270 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com"></script>
   <title>Dasbor Harga Pangan Daerah — Kelompok 11</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { tinta: '#16233B', kertas: '#F3F5F1', beras: '#1E7F63', gula: '#2F5BEA', minyak: '#E3A008' },
+          fontFamily: { display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+
   <style>
-    /* Baris tabel pantauan dibuat oleh JavaScript, jadi di-style lewat CSS biasa */
-    #pantauan-tbody td { padding: 0.75rem 1rem; border-top: 1px solid #e2e8f0; vertical-align: top; }
-    #pantauan-tbody tr:hover { background: #f8fafc; }
-    #pantauan-tbody button { border: 1px solid; border-radius: 0.375rem; padding: 0.25rem 0.625rem; font-size: 0.875rem; font-weight: 500; margin: 0 0.375rem 0.25rem 0; cursor: pointer; }
-    #pantauan-tbody button[data-aksi="ubah"] { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
-    #pantauan-tbody button[data-aksi="hapus"] { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    :root {
+      --tinta: #16233B; --kertas: #F3F5F1; --garis: #D5DBD3;
+      --beras: #1E7F63; --gula: #2F5BEA; --minyak: #E3A008;
+    }
+    [hidden] { display: none !important; }
+    body { font-family: 'Instrument Sans', system-ui, sans-serif; background: var(--kertas); color: var(--tinta); }
+    h1, h2 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; }
+    :focus-visible { outline: 3px solid var(--minyak); outline-offset: 2px; }
+
+    /* Tag harga di header */
+    .tag { position: relative; background: #fff; color: var(--tinta); border-left: 8px solid var(--c);
+      padding: .8rem 2.75rem .8rem 2.75rem;
+      clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); }
+    .tag::before { content: ""; position: absolute; left: 1rem; top: 50%; width: .75rem; height: .75rem;
+      margin-top: -.375rem; border-radius: 50%; background: var(--tinta); }
+    @media (min-width: 1024px) { .tag:nth-child(2) { margin-left: 1.75rem; } .tag:nth-child(3) { margin-left: 3.5rem; } }
+
+    /* Form */
+    .input { width: 100%; margin-top: .3rem; border: 1.5px solid #8E9A94; background: #fff; border-radius: .25rem;
+      padding: .6rem .75rem; font-size: .95rem; color: var(--tinta); }
+    .input:focus { border-color: var(--tinta); outline: 3px solid rgba(227, 160, 8, .55); outline-offset: 0; }
+    textarea.input { line-height: 32px; padding-top: 0; padding-bottom: 0; background-attachment: local;
+      background-image: repeating-linear-gradient(to bottom, transparent 0 31px, #E3E8E0 31px 32px); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: .25rem;
+      padding: .65rem 1.2rem; font-weight: 600; font-size: .95rem; cursor: pointer; transition: background-color .15s; }
+    .btn-utama { background: var(--tinta); color: #fff; border-bottom: 3px solid var(--minyak); }
+    .btn-utama:hover { background: #22365a; }
+    .btn-utama:disabled { opacity: .6; cursor: wait; }
+    .btn-batal { background: #fff; color: var(--tinta); border: 1.5px solid var(--tinta); }
+    .btn-batal:hover { background: #EEF1EC; }
+
+    /* Tabel (dipakai perbandingan dan pantauan) */
+    .tabel { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    .tabel thead th { background: var(--tinta); color: #fff; text-align: left; padding: .75rem 1rem; font-weight: 600; font-size: .9rem; }
+    .tabel tbody td { padding: .8rem 1rem; border-top: 1px solid var(--garis); vertical-align: top; }
+    .tabel tbody tr:hover { background: #F7F9F5; }
+
+    /* Warna komoditas di tabel pantauan */
+    td[data-komoditas] { box-shadow: inset 5px 0 0 var(--c); font-weight: 500; }
+    td[data-komoditas="beras-medium"] { --c: var(--beras); }
+    td[data-komoditas="gula-lokal"] { --c: var(--gula); }
+    td[data-komoditas="minyak-nabati"] { --c: var(--minyak); }
+
+    /* Status: lingkaran kosong, setengah, penuh */
+    .badge { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; font-size: .9rem; }
+    .badge::before { content: ""; width: .85rem; height: .85rem; border-radius: 50%; border: 2px solid var(--tinta); flex: none; }
+    .badge[data-status="Dalam Proses"]::before { background: conic-gradient(var(--tinta) 0 50%, transparent 50% 100%); }
+    .badge[data-status="Selesai"]::before { background: var(--tinta); }
+
+    /* Tombol aksi di baris */
+    #pantauan-tbody button { border: 1.5px solid; border-radius: .25rem; padding: .3rem .75rem; font-size: .85rem;
+      font-weight: 600; margin: 0 .4rem .3rem 0; cursor: pointer; background: #fff; }
+    #pantauan-tbody button[data-aksi="ubah"] { color: var(--tinta); border-color: var(--tinta); }
+    #pantauan-tbody button[data-aksi="ubah"]:hover { background: #EEF1EC; }
+    #pantauan-tbody button[data-aksi="hapus"] { color: #B42318; border-color: #B42318; }
+    #pantauan-tbody button[data-aksi="hapus"]:hover { background: #FDECEA; }
+
+    /* Layar kecil: baris tabel pantauan menjadi kartu */
+    @media (max-width: 639px) {
+      #pantauan-tabel thead { position: absolute; left: -9999px; }
+      #pantauan-tabel, #pantauan-tabel tbody, #pantauan-tabel tr, #pantauan-tabel td { display: block; }
+      #pantauan-tbody tr { border: 1.5px solid var(--tinta); border-radius: .25rem; margin-bottom: .75rem; background: #fff; }
+      #pantauan-tbody td { display: grid; grid-template-columns: 6rem 1fr; gap: .5rem; padding: .65rem .85rem; }
+      #pantauan-tbody td::before { content: attr(data-label); font-weight: 600; color: #55635D; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased">
+<body>
+  <a href="#pantauan" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-2">Lompat ke catatan pantauan</a>
 
   <!-- ===== MULAI: Header aplikasi ===== -->
-  <header class="bg-emerald-700 text-white">
-    <div class="mx-auto max-w-5xl px-4 py-6 sm:py-8">
-      <p class="text-xs font-medium uppercase tracking-wide text-emerald-100 sm:text-sm">
-        Kelompok 11 · Jalur B — Petugas Pemantauan
-      </p>
-      <h1 class="mt-1 text-2xl font-bold sm:text-3xl">Dasbor Harga Pangan Daerah</h1>
-      <p class="mt-2 text-emerald-50">Beras dan pangan pokok per provinsi (SDG 2.c).</p>
-      <p class="mt-4 rounded-md bg-emerald-800 px-3 py-2 text-sm">
-        Data historis WFP/HDX, bukan harga hari ini dan bukan harga toko.
+  <header class="bg-tinta text-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 lg:grid-cols-[1.35fr_1fr] lg:py-14">
+      <div>
+        <h1 class="text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">Dasbor Harga Pangan Daerah</h1>
+        <p class="mt-5 max-w-xl text-lg text-slate-200">
+          Baca tren harga beras, gula, dan minyak di tiap provinsi, bandingkan gejolaknya, lalu catat apa yang perlu ditindaklanjuti.
+        </p>
+        <p class="mt-6 max-w-xl text-sm text-slate-300">
+          Proyek Kelompok 11, Jalur B untuk petugas pemantauan. Mendukung SDG 2.c: akses informasi pasar pangan.
+        </p>
+      </div>
+
+      <ul class="space-y-3" aria-label="Tiga komoditas yang dipantau">
+        <li class="tag" style="--c: var(--beras)">
+          <span class="font-display text-xl font-bold">Beras</span>
+          <span class="block text-sm text-slate-600">mutu medium, Rp per kg, eceran</span>
+        </li>
+        <li class="tag" style="--c: var(--gula)">
+          <span class="font-display text-xl font-bold">Gula</span>
+          <span class="block text-sm text-slate-600">gula lokal, Rp per kg, eceran</span>
+        </li>
+        <li class="tag" style="--c: var(--minyak)">
+          <span class="font-display text-xl font-bold">Minyak nabati</span>
+          <span class="block text-sm text-slate-600">Rp per kg, eceran</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="bg-minyak text-tinta">
+      <p class="mx-auto max-w-6xl px-4 py-3 text-sm font-medium">
+        Data historis WFP/HDX. Angka menunjukkan tren pada periode yang tersedia, bukan harga toko dan bukan harga hari ini.
       </p>
     </div>
   </header>
   <!-- ===== SELESAI: Header aplikasi ===== -->
 
-  <main class="mx-auto max-w-5xl space-y-6 px-4 py-6">
+  <main class="mx-auto max-w-6xl space-y-8 px-4 py-8">
 
     <!-- ===== MULAI: Kerangka filter dan perbandingan (logikanya dikerjakan Rizky di app.js) ===== -->
-    <section id="perbandingan" class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <h2 class="text-lg font-semibold">Perbandingan Volatilitas Harga</h2>
-      <p class="mt-1 text-sm text-slate-600">Pilih provinsi dan periode, lalu bandingkan tiga komoditas.</p>
+    <section id="perbandingan" class="grid gap-6 border-t-4 border-tinta bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[15rem_1fr] lg:gap-10">
+      <div>
+        <h2 class="text-2xl font-bold leading-tight">Bandingkan gejolak harga</h2>
+        <p class="mt-2 text-sm text-slate-600">
+          Pilih provinsi dan rentang bulan. Ketiga komoditas dibandingkan pada pasar yang sama di awal dan akhir periode.
+        </p>
+      </div>
 
-      <form id="filter-form" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" novalidate>
-        <div class="sm:col-span-2 lg:col-span-1">
-          <label for="filter-provinsi" class="block text-sm font-medium text-slate-700">Provinsi</label>
-          <select id="filter-provinsi" name="provinsi" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-            <option value="">-- Pilih provinsi --</option>
-          </select>
-        </div>
-        <div>
-          <label for="filter-dari" class="block text-sm font-medium text-slate-700">Dari bulan</label>
-          <select id="filter-dari" name="dari" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-            <option value="">-- Pilih bulan --</option>
-          </select>
-        </div>
-        <div>
-          <label for="filter-sampai" class="block text-sm font-medium text-slate-700">Sampai bulan</label>
-          <select id="filter-sampai" name="sampai" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-            <option value="">-- Pilih bulan --</option>
-          </select>
-        </div>
-        <div class="flex items-end">
-          <button type="button" id="filter-tampilkan" class="w-full rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-300">
-            Tampilkan
-          </button>
-        </div>
-      </form>
+      <div>
+        <form id="filter-form" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_auto]" novalidate>
+          <div class="sm:col-span-2 xl:col-span-1">
+            <label for="filter-provinsi" class="block text-sm font-semibold">Provinsi</label>
+            <select id="filter-provinsi" name="provinsi" class="input">
+              <option value="">-- Pilih provinsi --</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-dari" class="block text-sm font-semibold">Dari bulan</label>
+            <select id="filter-dari" name="dari" class="input">
+              <option value="">-- Pilih bulan --</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-sampai" class="block text-sm font-semibold">Sampai bulan</label>
+            <select id="filter-sampai" name="sampai" class="input">
+              <option value="">-- Pilih bulan --</option>
+            </select>
+          </div>
+          <div class="flex items-end sm:col-span-2 xl:col-span-1">
+            <button type="button" id="filter-tampilkan" class="btn btn-utama w-full">Tampilkan perbandingan</button>
+          </div>
+        </form>
 
-      <!-- TODO (Sesi 4–6): tempat pesan memuat / data kosong / error -->
-      <p id="filter-pesan" class="mt-4 text-sm text-slate-600"></p>
+        <!-- TODO (Sesi 4–6): tempat pesan memuat / data kosong / error -->
+        <p id="filter-pesan" class="mt-5 text-sm text-slate-600">Pilih provinsi dan periode, lalu klik Tampilkan perbandingan.</p>
 
-      <!-- TODO (Sesi 4–6): tempat kalimat ringkas "paling bergejolak: …" -->
-      <p id="filter-ringkasan" class="mt-2 text-sm font-medium text-emerald-800"></p>
+        <!-- TODO (Sesi 4–6): tempat kalimat ringkas "paling bergejolak: …" -->
+        <p id="filter-ringkasan" class="mt-2 font-display text-lg font-semibold"></p>
 
-      <!-- TODO (Sesi 4–6): tempat tabel perbandingan 3 komoditas (beras medium, gula lokal, minyak nabati):
-           CV, persen perubahan awal→akhir, jumlah pasar sama, bulan terakhir data -->
-      <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-        <table id="perbandingan-tabel" class="min-w-full text-left text-sm">
-          <thead class="bg-slate-100 text-slate-700">
-            <tr>
-              <th class="px-4 py-3 font-semibold">Komoditas</th>
-              <th class="px-4 py-3 font-semibold">Volatilitas (CV)</th>
-              <th class="px-4 py-3 font-semibold">Perubahan harga</th>
-              <th class="px-4 py-3 font-semibold">Jumlah pasar</th>
-              <th class="px-4 py-3 font-semibold">Bulan terakhir data</th>
-            </tr>
-          </thead>
-          <tbody id="perbandingan-tbody"></tbody>
-        </table>
+        <!-- TODO (Sesi 4–6): tempat tabel perbandingan 3 komoditas (beras medium, gula lokal, minyak nabati):
+             CV, persen perubahan awal→akhir, jumlah pasar sama, bulan terakhir data -->
+        <div class="mt-4 overflow-x-auto border border-slate-200">
+          <table id="perbandingan-tabel" class="tabel">
+            <thead>
+              <tr>
+                <th>Komoditas</th>
+                <th>Volatilitas (CV)</th>
+                <th>Perubahan harga</th>
+                <th>Jumlah pasar</th>
+                <th>Bulan terakhir data</th>
+              </tr>
+            </thead>
+            <tbody id="perbandingan-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
     <!-- ===== SELESAI: Kerangka filter dan perbandingan ===== -->
 
     <!-- ===== MULAI: Fitur Pantauan (Fadhil) ===== -->
-    <section id="pantauan" class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <h2 class="text-lg font-semibold">Catatan Pantauan</h2>
-      <p class="mt-1 text-sm text-slate-600">Catatan tindak lanjut petugas per komoditas dan provinsi.</p>
+    <section id="pantauan" class="grid gap-6 border-t-4 border-tinta bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[15rem_1fr] lg:gap-10">
+      <div>
+        <h2 class="text-2xl font-bold leading-tight">Catatan tindak lanjut</h2>
+        <p class="mt-2 text-sm text-slate-600">
+          Tulis apa yang perlu dicek ulang untuk satu komoditas di satu provinsi, lalu perbarui statusnya sampai selesai.
+        </p>
+        <ul class="mt-4 space-y-2 text-sm">
+          <li class="flex items-center gap-2"><span class="badge" data-status="Belum Ditindaklanjuti">Belum Ditindaklanjuti</span></li>
+          <li class="flex items-center gap-2"><span class="badge" data-status="Dalam Proses">Dalam Proses</span></li>
+          <li class="flex items-center gap-2"><span class="badge" data-status="Selesai">Selesai</span></li>
+        </ul>
+      </div>
 
-      <form id="pantauan-form" class="mt-4 grid gap-4 sm:grid-cols-2" novalidate>
-        <!-- Kosong saat tambah; terisi id catatan saat mengubah -->
-        <input type="hidden" id="pantauan-id">
+      <div>
+        <form id="pantauan-form" class="grid gap-4 sm:grid-cols-2" novalidate>
+          <!-- Kosong saat tambah; terisi id catatan saat mengubah -->
+          <input type="hidden" id="pantauan-id">
 
-        <div>
-          <label for="pantauan-provinsi" class="block text-sm font-medium text-slate-700">Provinsi</label>
-          <select id="pantauan-provinsi" name="provinsi" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-            <option value="">-- Pilih provinsi --</option>
-          </select>
-          <p id="pantauan-error-provinsi" class="mt-1 text-sm text-red-600"></p>
+          <div>
+            <label for="pantauan-provinsi" class="block text-sm font-semibold">Provinsi</label>
+            <select id="pantauan-provinsi" name="provinsi" class="input">
+              <option value="">-- Pilih provinsi --</option>
+            </select>
+            <p id="pantauan-error-provinsi" class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+
+          <div>
+            <label for="pantauan-komoditas" class="block text-sm font-semibold">Komoditas</label>
+            <select id="pantauan-komoditas" name="komoditas" class="input">
+              <option value="">-- Pilih komoditas --</option>
+            </select>
+            <p id="pantauan-error-komoditas" class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="pantauan-catatan" class="block text-sm font-semibold">Catatan tindak lanjut</label>
+            <textarea id="pantauan-catatan" name="catatan" rows="3" class="input"></textarea>
+            <p id="pantauan-error-catatan" class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+
+          <div class="sm:col-span-2 sm:max-w-xs">
+            <label for="pantauan-status" class="block text-sm font-semibold">Status</label>
+            <select id="pantauan-status" name="status" class="input">
+              <option value="Belum Ditindaklanjuti">Belum Ditindaklanjuti</option>
+              <option value="Dalam Proses">Dalam Proses</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+            <p id="pantauan-error-status" class="mt-1 text-sm font-medium text-red-700"></p>
+          </div>
+
+          <div class="sm:col-span-2">
+            <p id="pantauan-error-form" class="mb-2 text-sm font-medium text-red-700"></p>
+            <button type="submit" id="pantauan-simpan" class="btn btn-utama">Simpan catatan</button>
+            <button type="button" id="pantauan-batal" class="btn btn-batal ml-2" hidden>Batal ubah</button>
+          </div>
+        </form>
+
+        <!-- Tempat pesan: "Memuat...", "Belum ada catatan", atau error -->
+        <p id="pantauan-pesan" class="mt-8 text-sm font-medium text-slate-600"></p>
+
+        <div class="mt-2 sm:overflow-x-auto sm:border sm:border-slate-200">
+          <table id="pantauan-tabel" class="tabel">
+            <thead>
+              <tr>
+                <th>Provinsi</th>
+                <th>Komoditas</th>
+                <th>Catatan</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pantauan-tbody"></tbody>
+          </table>
         </div>
-
-        <div>
-          <label for="pantauan-komoditas" class="block text-sm font-medium text-slate-700">Komoditas</label>
-          <select id="pantauan-komoditas" name="komoditas" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-            <option value="">-- Pilih komoditas --</option>
-          </select>
-          <p id="pantauan-error-komoditas" class="mt-1 text-sm text-red-600"></p>
-        </div>
-
-        <div class="sm:col-span-2">
-          <label for="pantauan-catatan" class="block text-sm font-medium text-slate-700">Catatan tindak lanjut</label>
-          <textarea id="pantauan-catatan" name="catatan" rows="3" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"></textarea>
-          <p id="pantauan-error-catatan" class="mt-1 text-sm text-red-600"></p>
-        </div>
-
-        <div class="sm:col-span-2 sm:max-w-xs">
-          <label for="pantauan-status" class="block text-sm font-medium text-slate-700">Status</label>
-          <select id="pantauan-status" name="status" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-            <option value="Belum Ditindaklanjuti">Belum Ditindaklanjuti</option>
-            <option value="Dalam Proses">Dalam Proses</option>
-            <option value="Selesai">Selesai</option>
-          </select>
-          <p id="pantauan-error-status" class="mt-1 text-sm text-red-600"></p>
-        </div>
-
-        <div class="sm:col-span-2">
-          <p id="pantauan-error-form" class="mb-2 text-sm text-red-600"></p>
-          <button type="submit" id="pantauan-simpan" class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-300 disabled:opacity-60">Simpan catatan</button>
-          <button type="button" id="pantauan-batal" class="ml-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" hidden>Batal ubah</button>
-        </div>
-      </form>
-
-      <!-- Tempat pesan: "Memuat...", "Belum ada catatan", atau error -->
-      <p id="pantauan-pesan" class="mt-6 text-sm text-slate-600"></p>
-
-      <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200">
-        <table id="pantauan-tabel" class="min-w-full text-left text-sm">
-          <thead class="bg-slate-100 text-slate-700">
-            <tr>
-              <th class="px-4 py-3 font-semibold">Provinsi</th>
-              <th class="px-4 py-3 font-semibold">Komoditas</th>
-              <th class="px-4 py-3 font-semibold">Catatan</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 font-semibold">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="pantauan-tbody"></tbody>
-        </table>
       </div>
     </section>
     <!-- ===== SELESAI: Fitur Pantauan (Fadhil) ===== -->
@@ -160,13 +274,13 @@
   </main>
 
   <!-- ===== MULAI: Footer atribusi ===== -->
-  <footer class="border-t border-slate-200 bg-white">
-    <div class="mx-auto max-w-5xl px-4 py-4 text-sm text-slate-600">
+  <footer class="bg-tinta text-slate-200">
+    <div class="mx-auto max-w-6xl px-4 py-6 text-sm">
       <p>
         Sumber data: World Food Programme (WFP) melalui Humanitarian Data Exchange (HDX), lisensi CC BY-IGO.
-        <a class="text-emerald-700 underline" href="https://data.humdata.org/dataset/wfp-food-prices-for-indonesia">Lihat dataset</a>
+        <a class="font-semibold text-minyak underline" href="https://data.humdata.org/dataset/wfp-food-prices-for-indonesia">Lihat dataset</a>
       </p>
-      <p class="mt-1">Angka adalah rata-rata tak berbobot dari pasar yang memiliki data, bukan harga resmi provinsi.</p>
+      <p class="mt-1 text-slate-300">Angka adalah rata-rata tak berbobot dari pasar yang memiliki data, bukan harga resmi provinsi.</p>
     </div>
   </footer>
   <!-- ===== SELESAI: Footer atribusi ===== -->
