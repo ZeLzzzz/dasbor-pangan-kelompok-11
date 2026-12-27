@@ -44,19 +44,31 @@ function tampilkanPesanPantauan(teks) {
 // Membuat satu baris tabel dari satu catatan.
 function buatBarisPantauan(item) {
   const tr = document.createElement('tr');
+  const kolom = ['Provinsi', 'Komoditas', 'Catatan', 'Status'];
 
   [
     labelDari(daftarProvinsi, item.provinsi),
     labelDari(daftarKomoditas, item.komoditas),
     item.catatan,
     item.status,
-  ].forEach((isi) => {
+  ].forEach((isi, i) => {
     const td = document.createElement('td');
-    td.textContent = isi;
+    td.dataset.label = kolom[i];
+    if (i === 1) td.dataset.komoditas = item.komoditas;
+    if (i === 3) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.dataset.status = item.status;
+      badge.textContent = isi;
+      td.appendChild(badge);
+    } else {
+      td.textContent = isi;
+    }
     tr.appendChild(td);
   });
 
   const tdAksi = document.createElement('td');
+  tdAksi.dataset.label = 'Aksi';
   ['Ubah', 'Hapus'].forEach((label) => {
     const tombol = document.createElement('button');
     tombol.type = 'button';
