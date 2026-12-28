@@ -93,7 +93,6 @@
 <body>
   <a href="#pantauan" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-2">Lompat ke catatan pantauan</a>
 
-  <!-- ===== MULAI: Header aplikasi ===== -->
   <header class="bg-tinta text-white">
     <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 lg:grid-cols-[1.35fr_1fr] lg:py-14">
       <div>
@@ -128,11 +127,9 @@
       </p>
     </div>
   </header>
-  <!-- ===== SELESAI: Header aplikasi ===== -->
 
   <main class="mx-auto max-w-6xl space-y-8 px-4 py-8">
 
-    <!-- ===== MULAI: Kerangka filter dan perbandingan (logikanya dikerjakan Rizky di app.js) ===== -->
     <section id="perbandingan" class="grid gap-6 border-t-4 border-tinta bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[15rem_1fr] lg:gap-10">
       <div>
         <h2 class="text-2xl font-bold leading-tight">Bandingkan gejolak harga</h2>
@@ -166,14 +163,10 @@
           </div>
         </form>
 
-        <!-- TODO (Sesi 4–6): tempat pesan memuat / data kosong / error -->
         <p id="filter-pesan" class="mt-5 text-sm text-slate-600">Pilih provinsi dan periode, lalu klik Tampilkan perbandingan.</p>
 
-        <!-- TODO (Sesi 4–6): tempat kalimat ringkas "paling bergejolak: …" -->
-        <p id="filter-ringkasan" class="mt-2 font-display text-lg font-semibold"></p>
+        <div id="filter-ringkasan" class="mt-2"></div>
 
-        <!-- TODO (Sesi 4–6): tempat tabel perbandingan 3 komoditas (beras medium, gula lokal, minyak nabati):
-             CV, persen perubahan awal→akhir, jumlah pasar sama, bulan terakhir data -->
         <div class="mt-4 overflow-x-auto border border-slate-200">
           <table id="perbandingan-tabel" class="tabel">
             <thead>
@@ -190,9 +183,7 @@
         </div>
       </div>
     </section>
-    <!-- ===== SELESAI: Kerangka filter dan perbandingan ===== -->
 
-    <!-- ===== MULAI: Fitur Pantauan (Fadhil) ===== -->
     <section id="pantauan" class="grid gap-6 border-t-4 border-tinta bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-[15rem_1fr] lg:gap-10">
       <div>
         <h2 class="text-2xl font-bold leading-tight">Catatan tindak lanjut</h2>
@@ -269,11 +260,9 @@
         </div>
       </div>
     </section>
-    <!-- ===== SELESAI: Fitur Pantauan (Fadhil) ===== -->
 
   </main>
 
-  <!-- ===== MULAI: Footer atribusi ===== -->
   <footer class="bg-tinta text-slate-200">
     <div class="mx-auto max-w-6xl px-4 py-6 text-sm">
       <p>
@@ -283,7 +272,6 @@
       <p class="mt-1 text-slate-300">Angka adalah rata-rata tak berbobot dari pasar yang memiliki data, bukan harga resmi provinsi.</p>
     </div>
   </footer>
-  <!-- ===== SELESAI: Footer atribusi ===== -->
 
   <script type="module" src="app.js"></script>
 </body>

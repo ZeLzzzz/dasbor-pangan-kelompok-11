@@ -1,26 +1,5 @@
-// JavaScript halaman (DOM dan fetch) ditulis di sini.
-// Pakai path relatif untuk file di folder ini, misalnya src="app.js", bukan "/app.js".
-// Petunjuk mentor di bawah menjelaskan APA yang dibuat. Hapus setiap TODO setelah bagiannya selesai.
-
-// TODO (Sesi 4): saat tombol "Tampilkan" diklik, cek provinsi sudah dipilih; kalau belum, tampilkan pesan
-// TODO (Sesi 4): kirim permintaan hanya saat tombol diklik, jangan setiap kali pilihan berubah atau diketik
-
-// TODO (Sesi 6): isi pilihan provinsi dan bulan dari GET /api/referensi (di sandbox ada endpoint yang sama)
-// TODO (Sesi 6): ambil data harga dengan fetch. Sementara pakai sandbox:
-//   https://dasbor-pangan-sandbox.vercel.app/api/harga?komoditas=...&provinsi=...&periode=YYYY-MM:YYYY-MM
-// TODO (Sesi 6): tampilkan "Memuat..." selama menunggu, lalu hapus setelah data datang
-// TODO (Sesi 6): kalau server membalas error (misalnya 400), tampilkan pesan dari server
-// TODO (Sesi 6): kalau fetch gagal (koneksi), tampilkan pesan error dan cara mencoba lagi
-
-// TODO (Sesi 6): tampilkan tabel tiga komoditas: CV, persen perubahan, jumlah pasar sama, bulan terakhir data
-// TODO (Sesi 6): tampilkan kalimat "paling bergejolak: ..." dari CV tertinggi; CV null = "tidak dapat dihitung"
-// TODO (Sesi 6): kalau tidak ada data di periode itu, tampilkan pesan, jangan tabel kosong
-
-// TODO (Sesi 8): ganti alamat sandbox ke API sendiri dengan path relatif, misalnya fetch('api/harga?...')
-// ===== BARIS 1 app.js: taruh import ini PALING ATAS (sebelum komentar apa pun) =====
 import { ringkasPerubahan, ringkasVolatilitas, formatPersen } from './hitung.js';
 
-// Server sendiri (server/app.js). Untuk sandbox mentor: 'https://dasbor-pangan-sandbox.vercel.app/'
 const BASE_URL = '';
 
 const el = {
@@ -91,7 +70,7 @@ async function muatReferensiHarga() {
     isiPilihan(el.sampai, ref.bulan ?? []);
     const bulan = ref.bulan ?? [];
     if (bulan.length) el.sampai.value = jadikanOpsi(bulan[bulan.length - 1]).id;
-    el.pesan.textContent = '';
+    el.pesan.textContent = 'Pilih provinsi dan periode, lalu klik Tampilkan perbandingan.';
   } catch (err) {
     tampilPesan(`Gagal memuat pilihan provinsi dan bulan: ${err.message}`, muatReferensiHarga);
   }
@@ -108,9 +87,9 @@ function barisTabel({ komoditas, hasil }) {
 
   const tr = document.createElement('tr');
   [komoditas.nama, volTeks, perubahanTeks, String(perubahan.nPasar), hasil.bulan_terakhir_seri ?? '-']
-    .forEach((teks) => {
+    .forEach((teks, i) => {
       const td = document.createElement('td');
-      td.className = 'border px-3 py-2';
+      if (i === 0 && komoditas.id) td.dataset.komoditas = komoditas.id;
       td.textContent = teks;
       tr.append(td);
     });
@@ -123,20 +102,38 @@ function tampilkanHasil(daftar, body) {
 
   const bergejolak = baris.filter((b) => b.cv !== null).sort((a, b) => b.cv - a.cv)[0];
   const kalimat = document.createElement('p');
-  kalimat.className = 'font-medium';
+  kalimat.className = 'font-display text-lg font-semibold';
   kalimat.textContent = bergejolak
     ? `Paling bergejolak: ${bergejolak.nama}`
     : 'Paling bergejolak: tidak dapat dihitung';
 
   const catatan = document.createElement('p');
-  catatan.className = 'mt-2 text-sm';
-  const metode = typeof body.metode === 'string' ? ` Metode: ${body.metode}` : '';
+  catatan.className = 'mt-1 text-sm text-slate-600';
   catatan.textContent =
-    'Satuan IDR/KG, harga ritel, priceflag aggregate. Rata-rata tak berbobot dari pasar yang memiliki data, ' +
-    'bukan harga representatif provinsi atau nasional. Perubahan memakai pasar yang sama di kedua bulan.' +
-    metode + ' Sumber: WFP/HDX (CC BY-IGO).';
+    'Satuan IDR/kg, harga ritel, priceflag aggregate. Rata-rata tak berbobot dari pasar yang memiliki data, ' +
+    'bukan harga representatif provinsi atau nasional. Perubahan memakai pasar yang sama di kedua bulan. ' +
+    'Sumber: WFP/HDX (CC BY-IGO).';
 
-  el.ringkasan.replaceChildren(kalimat, catatan);
+  const elemenRingkasan = [kalimat, catatan];
+
+  if (Array.isArray(body.metode) && body.metode.length > 0) {
+    const details = document.createElement('details');
+    details.className = 'mt-2 text-sm text-slate-600';
+    const summary = document.createElement('summary');
+    summary.className = 'cursor-pointer font-medium text-tinta underline';
+    summary.textContent = 'Lihat metode perhitungan';
+    const ul = document.createElement('ul');
+    ul.className = 'mt-1 list-disc space-y-1 pl-5';
+    body.metode.forEach((m) => {
+      const li = document.createElement('li');
+      li.textContent = m;
+      ul.append(li);
+    });
+    details.append(summary, ul);
+    elemenRingkasan.push(details);
+  }
+
+  el.ringkasan.replaceChildren(...elemenRingkasan);
 }
 
 async function tampilkanData() {
@@ -187,7 +184,7 @@ if (el.tombol) {
 }
 
 
-// ===== MULAI: CRUD pantauan (Fadhil) =====
+// CRUD pantauan
 const pantauanTbody = document.getElementById('pantauan-tbody');
 const pantauanPesan = document.getElementById('pantauan-pesan');
 const pantauanForm = document.getElementById('pantauan-form');
@@ -213,19 +210,31 @@ function tampilkanPesanPantauan(teks) {
 // Membuat satu baris tabel dari satu catatan.
 function buatBarisPantauan(item) {
   const tr = document.createElement('tr');
+  const kolom = ['Provinsi', 'Komoditas', 'Catatan', 'Status'];
 
   [
     labelDari(daftarProvinsi, item.provinsi),
     labelDari(daftarKomoditas, item.komoditas),
     item.catatan,
     item.status,
-  ].forEach((isi) => {
+  ].forEach((isi, i) => {
     const td = document.createElement('td');
-    td.textContent = isi;
+    td.dataset.label = kolom[i];
+    if (i === 1) td.dataset.komoditas = item.komoditas;
+    if (i === 3) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.dataset.status = item.status;
+      badge.textContent = isi;
+      td.appendChild(badge);
+    } else {
+      td.textContent = isi;
+    }
     tr.appendChild(td);
   });
 
   const tdAksi = document.createElement('td');
+  tdAksi.dataset.label = 'Aksi';
   ['Ubah', 'Hapus'].forEach((label) => {
     const tombol = document.createElement('button');
     tombol.type = 'button';
@@ -425,4 +434,3 @@ pantauanForm.addEventListener('submit', async (event) => {
 
 // Urutan awal: referensi dulu (supaya label tersedia), baru daftar catatan.
 muatReferensiPantauan().then(muatDaftarPantauan);
-// ===== SELESAI: CRUD pantauan (Fadhil) =====
