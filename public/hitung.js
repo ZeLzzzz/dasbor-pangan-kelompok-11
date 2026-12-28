@@ -7,7 +7,7 @@ export function statusTren(selisih) {
 }
 
 export function hitungPersenPerubahan(awal, akhir) {
-  if (!adaAngka(awal) || awal === 0 || !adaAngka(akhir)) {
+if (!adaAngka(awal) || awal <= 0 || !adaAngka(akhir)) {
     return { ok: false, alasan: "tidak dapat dihitung" };
   }
   const selisih = akhir - awal;

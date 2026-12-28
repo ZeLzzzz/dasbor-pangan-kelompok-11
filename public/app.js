@@ -24,31 +24,34 @@ import { ringkasPerubahan, ringkasVolatilitas, formatPersen } from './hitung.js'
 const BASE_URL = '';
 
 const el = {
-  provinsi: document.getElementById('provinsi'),
-  dari: document.getElementById('dari'),
-  sampai: document.getElementById('sampai'),
-  tombol: document.getElementById('tombol-tampilkan'),
-  pesan: document.getElementById('pesan'),
-  hasil: document.getElementById('hasil'),
+  provinsi: document.getElementById('filter-provinsi'),
+  dari: document.getElementById('filter-dari'),
+  sampai: document.getElementById('filter-sampai'),
+  tombol: document.getElementById('filter-tampilkan'),
+  pesan: document.getElementById('filter-pesan'),
+  ringkasan: document.getElementById('filter-ringkasan'),
+  tbody: document.getElementById('perbandingan-tbody'),
 };
 
-let komoditasHarga = []; // dari /api/referensi: [{ id, nama }]
+let komoditasHarga = [];
 
-function tampilPesan(teks, { bisaUlang = false } = {}) {
+// ulang: fungsi yang dipanggil tombol "Coba lagi" (opsional).
+function tampilPesan(teks, ulang = null) {
   el.pesan.textContent = teks;
-  if (bisaUlang) {
-    const ulang = document.createElement('button');
-    ulang.type = 'button';
-    ulang.textContent = 'Coba lagi';
-    ulang.className = 'ml-2 underline';
-    ulang.addEventListener('click', tampilkanData);
-    el.pesan.append(' ', ulang);
+  if (ulang) {
+    const tombolUlang = document.createElement('button');
+    tombolUlang.type = 'button';
+    tombolUlang.textContent = 'Coba lagi';
+    tombolUlang.className = 'ml-2 underline';
+    tombolUlang.addEventListener('click', ulang);
+    el.pesan.append(' ', tombolUlang);
   }
 }
 
 function bersihkan() {
   el.pesan.textContent = '';
-  el.hasil.replaceChildren();
+  el.ringkasan.replaceChildren();
+  el.tbody.replaceChildren();
 }
 
 function labelBulan(ym) {
@@ -88,8 +91,9 @@ async function muatReferensiHarga() {
     isiPilihan(el.sampai, ref.bulan ?? []);
     const bulan = ref.bulan ?? [];
     if (bulan.length) el.sampai.value = jadikanOpsi(bulan[bulan.length - 1]).id;
+    el.pesan.textContent = '';
   } catch (err) {
-    tampilPesan(`Gagal memuat pilihan provinsi dan bulan: ${err.message}`, { bisaUlang: true });
+    tampilPesan(`Gagal memuat pilihan provinsi dan bulan: ${err.message}`, muatReferensiHarga);
   }
 }
 
@@ -113,37 +117,26 @@ function barisTabel({ komoditas, hasil }) {
   return { tr, cv: vol.ok ? hasil.volatilitas.cv : null, nama: komoditas.nama };
 }
 
-function tampilkanTabel(daftar, body) {
-  const kepala = ['Komoditas', 'Volatilitas (CV)', 'Perubahan (pasar sama)', 'Jumlah pasar sama', 'Bulan terakhir data'];
-  const table = document.createElement('table');
-  table.className = 'w-full border-collapse text-left';
-  const thead = table.createTHead().insertRow();
-  kepala.forEach((k) => {
-    const th = document.createElement('th');
-    th.className = 'border px-3 py-2';
-    th.textContent = k;
-    thead.append(th);
-  });
+function tampilkanHasil(daftar, body) {
   const baris = daftar.map(barisTabel);
-  const tbody = table.createTBody();
-  baris.forEach((b) => tbody.append(b.tr));
+  el.tbody.replaceChildren(...baris.map((b) => b.tr));
 
   const bergejolak = baris.filter((b) => b.cv !== null).sort((a, b) => b.cv - a.cv)[0];
   const kalimat = document.createElement('p');
-  kalimat.className = 'my-3 font-medium';
+  kalimat.className = 'font-medium';
   kalimat.textContent = bergejolak
     ? `Paling bergejolak: ${bergejolak.nama}`
     : 'Paling bergejolak: tidak dapat dihitung';
 
   const catatan = document.createElement('p');
-  catatan.className = 'mt-3 text-sm';
+  catatan.className = 'mt-2 text-sm';
   const metode = typeof body.metode === 'string' ? ` Metode: ${body.metode}` : '';
   catatan.textContent =
     'Satuan IDR/KG, harga ritel, priceflag aggregate. Rata-rata tak berbobot dari pasar yang memiliki data, ' +
     'bukan harga representatif provinsi atau nasional. Perubahan memakai pasar yang sama di kedua bulan.' +
     metode + ' Sumber: WFP/HDX (CC BY-IGO).';
 
-  el.hasil.replaceChildren(kalimat, table, catatan);
+  el.ringkasan.replaceChildren(kalimat, catatan);
 }
 
 async function tampilkanData() {
@@ -154,7 +147,7 @@ async function tampilkanData() {
     return tampilPesan('Bulan awal tidak boleh setelah bulan akhir.');
   }
   if (komoditasHarga.length === 0) {
-    return tampilPesan('Daftar komoditas belum termuat. Muat ulang halaman.');
+    return tampilPesan('Daftar komoditas belum termuat.', muatReferensiHarga);
   }
 
   const params = new URLSearchParams({
@@ -175,10 +168,13 @@ async function tampilkanData() {
     const adaData = seri.some((s) => Array.isArray(s.data) && s.data.length > 0);
     if (!adaData) return tampilPesan('Tidak ada data pada periode dan provinsi ini.');
     el.pesan.textContent = '';
-    tampilkanTabel(daftar, body);
+    tampilkanHasil(daftar, body);
   } catch (err) {
     const koneksi = err instanceof TypeError;
-    tampilPesan(koneksi ? 'Koneksi gagal. Periksa internet, lalu coba lagi.' : err.message, { bisaUlang: koneksi });
+    tampilPesan(
+      koneksi ? 'Koneksi gagal. Periksa internet, lalu coba lagi.' : err.message,
+      koneksi ? tampilkanData : null,
+    );
   } finally {
     if (el.pesan.textContent === 'Memuat...') el.pesan.textContent = '';
     el.tombol.disabled = false;
