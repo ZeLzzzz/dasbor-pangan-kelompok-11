@@ -1,4 +1,3 @@
-
 import express from 'express';
 import { createStore } from '../lib/adapter.js';
 import { ambilHarga, KOMODITAS, PROVINSI, BULAN, SUMBER, METODE } from '../lib/harga.js';
@@ -83,7 +82,7 @@ app.get('/api/harga', (req, res) => {
   }
 });
 
-// ===== MULAI: CRUD pantauan (Fadhil) =====
+// CRUD pantauan
 let pantauanStore;
 function getPantauanStore() {
   pantauanStore ??= createStore('pantauan');
@@ -181,4 +180,3 @@ app.delete('/api/pantauan/:id', async (req, res) => {
     res.status(500).json({ pesan: 'Gagal menghapus catatan pantauan.' });
   }
 });
-// ===== SELESAI: CRUD pantauan (Fadhil) =====
