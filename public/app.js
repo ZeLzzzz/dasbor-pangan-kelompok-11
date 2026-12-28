@@ -17,6 +17,175 @@
 // TODO (Sesi 6): kalau tidak ada data di periode itu, tampilkan pesan, jangan tabel kosong
 
 // TODO (Sesi 8): ganti alamat sandbox ke API sendiri dengan path relatif, misalnya fetch('api/harga?...')
+// ===== BARIS 1 app.js: taruh import ini PALING ATAS (sebelum komentar apa pun) =====
+import { ringkasPerubahan, ringkasVolatilitas, formatPersen } from './hitung.js';
+
+// Server sendiri (server/app.js). Untuk sandbox mentor: 'https://dasbor-pangan-sandbox.vercel.app/'
+const BASE_URL = '';
+
+const el = {
+  provinsi: document.getElementById('filter-provinsi'),
+  dari: document.getElementById('filter-dari'),
+  sampai: document.getElementById('filter-sampai'),
+  tombol: document.getElementById('filter-tampilkan'),
+  pesan: document.getElementById('filter-pesan'),
+  ringkasan: document.getElementById('filter-ringkasan'),
+  tbody: document.getElementById('perbandingan-tbody'),
+};
+
+let komoditasHarga = [];
+
+// ulang: fungsi yang dipanggil tombol "Coba lagi" (opsional).
+function tampilPesan(teks, ulang = null) {
+  el.pesan.textContent = teks;
+  if (ulang) {
+    const tombolUlang = document.createElement('button');
+    tombolUlang.type = 'button';
+    tombolUlang.textContent = 'Coba lagi';
+    tombolUlang.className = 'ml-2 underline';
+    tombolUlang.addEventListener('click', ulang);
+    el.pesan.append(' ', tombolUlang);
+  }
+}
+
+function bersihkan() {
+  el.pesan.textContent = '';
+  el.ringkasan.replaceChildren();
+  el.tbody.replaceChildren();
+}
+
+function labelBulan(ym) {
+  const [tahun, bulan] = ym.split('-');
+  return new Date(Number(tahun), Number(bulan) - 1, 1)
+    .toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
+function jadikanOpsi(item) {
+  if (typeof item === 'string') {
+    return { id: item, nama: /^\d{4}-\d{2}$/.test(item) ? labelBulan(item) : item };
+  }
+  return { id: item.id, nama: item.label ?? item.nama ?? item.id };
+}
+
+function isiPilihan(select, daftar, placeholder) {
+  select.replaceChildren();
+  if (placeholder) select.append(new Option(placeholder, ''));
+  daftar.map(jadikanOpsi).forEach((o) => select.append(new Option(o.nama, o.id)));
+}
+
+async function ambilJson(url) {
+  const res = await fetch(url);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.pesan ?? body.error ?? `Server membalas status ${res.status}`);
+  }
+  return body;
+}
+
+async function muatReferensiHarga() {
+  try {
+    const ref = await ambilJson(`${BASE_URL}api/referensi`);
+    komoditasHarga = (ref.komoditas ?? []).map(jadikanOpsi);
+    isiPilihan(el.provinsi, ref.provinsi ?? [], 'Pilih provinsi');
+    isiPilihan(el.dari, ref.bulan ?? []);
+    isiPilihan(el.sampai, ref.bulan ?? []);
+    const bulan = ref.bulan ?? [];
+    if (bulan.length) el.sampai.value = jadikanOpsi(bulan[bulan.length - 1]).id;
+    el.pesan.textContent = '';
+  } catch (err) {
+    tampilPesan(`Gagal memuat pilihan provinsi dan bulan: ${err.message}`, muatReferensiHarga);
+  }
+}
+
+function barisTabel({ komoditas, hasil }) {
+  const vol = ringkasVolatilitas(hasil.volatilitas);
+  const perubahan = ringkasPerubahan(hasil.pasar_sama);
+
+  const volTeks = vol.ok
+    ? `${vol.teks} (${vol.nBulan} bulan)`
+    : `${vol.teks}: ${vol.alasan} (${vol.nBulan} bulan)`;
+  const perubahanTeks = perubahan.ok ? formatPersen(perubahan.persen) : perubahan.alasan;
+
+  const tr = document.createElement('tr');
+  [komoditas.nama, volTeks, perubahanTeks, String(perubahan.nPasar), hasil.bulan_terakhir_seri ?? '-']
+    .forEach((teks) => {
+      const td = document.createElement('td');
+      td.className = 'border px-3 py-2';
+      td.textContent = teks;
+      tr.append(td);
+    });
+  return { tr, cv: vol.ok ? hasil.volatilitas.cv : null, nama: komoditas.nama };
+}
+
+function tampilkanHasil(daftar, body) {
+  const baris = daftar.map(barisTabel);
+  el.tbody.replaceChildren(...baris.map((b) => b.tr));
+
+  const bergejolak = baris.filter((b) => b.cv !== null).sort((a, b) => b.cv - a.cv)[0];
+  const kalimat = document.createElement('p');
+  kalimat.className = 'font-medium';
+  kalimat.textContent = bergejolak
+    ? `Paling bergejolak: ${bergejolak.nama}`
+    : 'Paling bergejolak: tidak dapat dihitung';
+
+  const catatan = document.createElement('p');
+  catatan.className = 'mt-2 text-sm';
+  const metode = typeof body.metode === 'string' ? ` Metode: ${body.metode}` : '';
+  catatan.textContent =
+    'Satuan IDR/KG, harga ritel, priceflag aggregate. Rata-rata tak berbobot dari pasar yang memiliki data, ' +
+    'bukan harga representatif provinsi atau nasional. Perubahan memakai pasar yang sama di kedua bulan.' +
+    metode + ' Sumber: WFP/HDX (CC BY-IGO).';
+
+  el.ringkasan.replaceChildren(kalimat, catatan);
+}
+
+async function tampilkanData() {
+  bersihkan();
+
+  if (!el.provinsi.value) return tampilPesan('Pilih provinsi dulu.');
+  if (el.dari.value && el.sampai.value && el.dari.value > el.sampai.value) {
+    return tampilPesan('Bulan awal tidak boleh setelah bulan akhir.');
+  }
+  if (komoditasHarga.length === 0) {
+    return tampilPesan('Daftar komoditas belum termuat.', muatReferensiHarga);
+  }
+
+  const params = new URLSearchParams({
+    komoditas: komoditasHarga.map((k) => k.id).join(','),
+    provinsi: el.provinsi.value,
+  });
+  if (el.dari.value && el.sampai.value) params.set('periode', `${el.dari.value}:${el.sampai.value}`);
+
+  tampilPesan('Memuat...');
+  el.tombol.disabled = true;
+  try {
+    const body = await ambilJson(`${BASE_URL}api/harga?${params}`);
+    const seri = Array.isArray(body.seri) ? body.seri : [];
+    const daftar = seri.map((hasil, i) => ({
+      komoditas: komoditasHarga.find((k) => k.id === hasil.komoditas) ?? komoditasHarga[i] ?? { id: '', nama: '-' },
+      hasil,
+    }));
+    const adaData = seri.some((s) => Array.isArray(s.data) && s.data.length > 0);
+    if (!adaData) return tampilPesan('Tidak ada data pada periode dan provinsi ini.');
+    el.pesan.textContent = '';
+    tampilkanHasil(daftar, body);
+  } catch (err) {
+    const koneksi = err instanceof TypeError;
+    tampilPesan(
+      koneksi ? 'Koneksi gagal. Periksa internet, lalu coba lagi.' : err.message,
+      koneksi ? tampilkanData : null,
+    );
+  } finally {
+    if (el.pesan.textContent === 'Memuat...') el.pesan.textContent = '';
+    el.tombol.disabled = false;
+  }
+}
+
+if (el.tombol) {
+  el.tombol.addEventListener('click', tampilkanData);
+  muatReferensiHarga();
+}
+
 
 // ===== MULAI: CRUD pantauan (Fadhil) =====
 const pantauanTbody = document.getElementById('pantauan-tbody');
@@ -44,31 +213,19 @@ function tampilkanPesanPantauan(teks) {
 // Membuat satu baris tabel dari satu catatan.
 function buatBarisPantauan(item) {
   const tr = document.createElement('tr');
-  const kolom = ['Provinsi', 'Komoditas', 'Catatan', 'Status'];
 
   [
     labelDari(daftarProvinsi, item.provinsi),
     labelDari(daftarKomoditas, item.komoditas),
     item.catatan,
     item.status,
-  ].forEach((isi, i) => {
+  ].forEach((isi) => {
     const td = document.createElement('td');
-    td.dataset.label = kolom[i];
-    if (i === 1) td.dataset.komoditas = item.komoditas;
-    if (i === 3) {
-      const badge = document.createElement('span');
-      badge.className = 'badge';
-      badge.dataset.status = item.status;
-      badge.textContent = isi;
-      td.appendChild(badge);
-    } else {
-      td.textContent = isi;
-    }
+    td.textContent = isi;
     tr.appendChild(td);
   });
 
   const tdAksi = document.createElement('td');
-  tdAksi.dataset.label = 'Aksi';
   ['Ubah', 'Hapus'].forEach((label) => {
     const tombol = document.createElement('button');
     tombol.type = 'button';
