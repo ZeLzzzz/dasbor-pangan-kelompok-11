@@ -17,6 +17,179 @@
 // TODO (Sesi 6): kalau tidak ada data di periode itu, tampilkan pesan, jangan tabel kosong
 
 // TODO (Sesi 8): ganti alamat sandbox ke API sendiri dengan path relatif, misalnya fetch('api/harga?...')
+// ===== BARIS 1 app.js: taruh import ini PALING ATAS (sebelum komentar apa pun) =====
+import { ringkasPerubahan, ringkasVolatilitas, formatPersen } from './hitung.js';
+
+// Server sendiri (server/app.js). Untuk sandbox mentor: 'https://dasbor-pangan-sandbox.vercel.app/'
+const BASE_URL = '';
+
+const el = {
+  provinsi: document.getElementById('provinsi'),
+  dari: document.getElementById('dari'),
+  sampai: document.getElementById('sampai'),
+  tombol: document.getElementById('tombol-tampilkan'),
+  pesan: document.getElementById('pesan'),
+  hasil: document.getElementById('hasil'),
+};
+
+let komoditasHarga = []; // dari /api/referensi: [{ id, nama }]
+
+function tampilPesan(teks, { bisaUlang = false } = {}) {
+  el.pesan.textContent = teks;
+  if (bisaUlang) {
+    const ulang = document.createElement('button');
+    ulang.type = 'button';
+    ulang.textContent = 'Coba lagi';
+    ulang.className = 'ml-2 underline';
+    ulang.addEventListener('click', tampilkanData);
+    el.pesan.append(' ', ulang);
+  }
+}
+
+function bersihkan() {
+  el.pesan.textContent = '';
+  el.hasil.replaceChildren();
+}
+
+function labelBulan(ym) {
+  const [tahun, bulan] = ym.split('-');
+  return new Date(Number(tahun), Number(bulan) - 1, 1)
+    .toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
+function jadikanOpsi(item) {
+  if (typeof item === 'string') {
+    return { id: item, nama: /^\d{4}-\d{2}$/.test(item) ? labelBulan(item) : item };
+  }
+  return { id: item.id, nama: item.label ?? item.nama ?? item.id };
+}
+
+function isiPilihan(select, daftar, placeholder) {
+  select.replaceChildren();
+  if (placeholder) select.append(new Option(placeholder, ''));
+  daftar.map(jadikanOpsi).forEach((o) => select.append(new Option(o.nama, o.id)));
+}
+
+async function ambilJson(url) {
+  const res = await fetch(url);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.pesan ?? body.error ?? `Server membalas status ${res.status}`);
+  }
+  return body;
+}
+
+async function muatReferensiHarga() {
+  try {
+    const ref = await ambilJson(`${BASE_URL}api/referensi`);
+    komoditasHarga = (ref.komoditas ?? []).map(jadikanOpsi);
+    isiPilihan(el.provinsi, ref.provinsi ?? [], 'Pilih provinsi');
+    isiPilihan(el.dari, ref.bulan ?? []);
+    isiPilihan(el.sampai, ref.bulan ?? []);
+    const bulan = ref.bulan ?? [];
+    if (bulan.length) el.sampai.value = jadikanOpsi(bulan[bulan.length - 1]).id;
+  } catch (err) {
+    tampilPesan(`Gagal memuat pilihan provinsi dan bulan: ${err.message}`, { bisaUlang: true });
+  }
+}
+
+function barisTabel({ komoditas, hasil }) {
+  const vol = ringkasVolatilitas(hasil.volatilitas);
+  const perubahan = ringkasPerubahan(hasil.pasar_sama);
+
+  const volTeks = vol.ok
+    ? `${vol.teks} (${vol.nBulan} bulan)`
+    : `${vol.teks}: ${vol.alasan} (${vol.nBulan} bulan)`;
+  const perubahanTeks = perubahan.ok ? formatPersen(perubahan.persen) : perubahan.alasan;
+
+  const tr = document.createElement('tr');
+  [komoditas.nama, volTeks, perubahanTeks, String(perubahan.nPasar), hasil.bulan_terakhir_seri ?? '-']
+    .forEach((teks) => {
+      const td = document.createElement('td');
+      td.className = 'border px-3 py-2';
+      td.textContent = teks;
+      tr.append(td);
+    });
+  return { tr, cv: vol.ok ? hasil.volatilitas.cv : null, nama: komoditas.nama };
+}
+
+function tampilkanTabel(daftar, body) {
+  const kepala = ['Komoditas', 'Volatilitas (CV)', 'Perubahan (pasar sama)', 'Jumlah pasar sama', 'Bulan terakhir data'];
+  const table = document.createElement('table');
+  table.className = 'w-full border-collapse text-left';
+  const thead = table.createTHead().insertRow();
+  kepala.forEach((k) => {
+    const th = document.createElement('th');
+    th.className = 'border px-3 py-2';
+    th.textContent = k;
+    thead.append(th);
+  });
+  const baris = daftar.map(barisTabel);
+  const tbody = table.createTBody();
+  baris.forEach((b) => tbody.append(b.tr));
+
+  const bergejolak = baris.filter((b) => b.cv !== null).sort((a, b) => b.cv - a.cv)[0];
+  const kalimat = document.createElement('p');
+  kalimat.className = 'my-3 font-medium';
+  kalimat.textContent = bergejolak
+    ? `Paling bergejolak: ${bergejolak.nama}`
+    : 'Paling bergejolak: tidak dapat dihitung';
+
+  const catatan = document.createElement('p');
+  catatan.className = 'mt-3 text-sm';
+  const metode = typeof body.metode === 'string' ? ` Metode: ${body.metode}` : '';
+  catatan.textContent =
+    'Satuan IDR/KG, harga ritel, priceflag aggregate. Rata-rata tak berbobot dari pasar yang memiliki data, ' +
+    'bukan harga representatif provinsi atau nasional. Perubahan memakai pasar yang sama di kedua bulan.' +
+    metode + ' Sumber: WFP/HDX (CC BY-IGO).';
+
+  el.hasil.replaceChildren(kalimat, table, catatan);
+}
+
+async function tampilkanData() {
+  bersihkan();
+
+  if (!el.provinsi.value) return tampilPesan('Pilih provinsi dulu.');
+  if (el.dari.value && el.sampai.value && el.dari.value > el.sampai.value) {
+    return tampilPesan('Bulan awal tidak boleh setelah bulan akhir.');
+  }
+  if (komoditasHarga.length === 0) {
+    return tampilPesan('Daftar komoditas belum termuat. Muat ulang halaman.');
+  }
+
+  const params = new URLSearchParams({
+    komoditas: komoditasHarga.map((k) => k.id).join(','),
+    provinsi: el.provinsi.value,
+  });
+  if (el.dari.value && el.sampai.value) params.set('periode', `${el.dari.value}:${el.sampai.value}`);
+
+  tampilPesan('Memuat...');
+  el.tombol.disabled = true;
+  try {
+    const body = await ambilJson(`${BASE_URL}api/harga?${params}`);
+    const seri = Array.isArray(body.seri) ? body.seri : [];
+    const daftar = seri.map((hasil, i) => ({
+      komoditas: komoditasHarga.find((k) => k.id === hasil.komoditas) ?? komoditasHarga[i] ?? { id: '', nama: '-' },
+      hasil,
+    }));
+    const adaData = seri.some((s) => Array.isArray(s.data) && s.data.length > 0);
+    if (!adaData) return tampilPesan('Tidak ada data pada periode dan provinsi ini.');
+    el.pesan.textContent = '';
+    tampilkanTabel(daftar, body);
+  } catch (err) {
+    const koneksi = err instanceof TypeError;
+    tampilPesan(koneksi ? 'Koneksi gagal. Periksa internet, lalu coba lagi.' : err.message, { bisaUlang: koneksi });
+  } finally {
+    if (el.pesan.textContent === 'Memuat...') el.pesan.textContent = '';
+    el.tombol.disabled = false;
+  }
+}
+
+if (el.tombol) {
+  el.tombol.addEventListener('click', tampilkanData);
+  muatReferensiHarga();
+}
+
 
 // ===== MULAI: CRUD pantauan (Fadhil) =====
 const pantauanTbody = document.getElementById('pantauan-tbody');

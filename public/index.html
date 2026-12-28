@@ -10,6 +10,29 @@
 <body>
    <header>
     <h1>Hello World</h1>
+    <section id="perbandingan" class="my-6">
+  <h2 class="text-xl font-semibold">Perbandingan Volatilitas</h2>
+  <p class="text-sm">Data historis WFP/HDX, bukan harga hari ini.</p>
+
+  <div class="my-3 grid gap-3 sm:grid-cols-3">
+    <div>
+      <label for="provinsi" class="block text-sm">Provinsi</label>
+      <select id="provinsi" class="w-full border p-2"></select>
+    </div>
+    <div>
+      <label for="dari" class="block text-sm">Dari bulan</label>
+      <select id="dari" class="w-full border p-2"></select>
+    </div>
+    <div>
+      <label for="sampai" class="block text-sm">Sampai bulan</label>
+      <select id="sampai" class="w-full border p-2"></select>
+    </div>
+  </div>
+
+  <button id="tombol-tampilkan" type="button" class="border px-4 py-2">Tampilkan</button>
+  <p id="pesan" class="my-2"></p>
+  <div id="hasil" class="overflow-x-auto"></div>
+</section>
   </header>
   <main>
     <p>Dasbor Harga Pangan Daerah: Beras dan Pangan Pokok per Provinsi (SDG 2.c).</p>
@@ -89,7 +112,7 @@
     <!-- ===== SELESAI: Fitur Pantauan (Fadhil) ===== -->
   <!-- TODO: <footer> atribusi WFP/HDX dan keterangan "rata-rata pasar, bukan harga resmi provinsi" -->
 </main>
-  <script src="app.js"></script>
+ <script type="module" src="app.js"></script>
   
 </body>
 </html>
