@@ -76,17 +76,32 @@ async function muatReferensiHarga() {
   }
 }
 
+function ringkasCakupan(data) {
+  if (!Array.isArray(data) || data.length === 0) return null;
+  const terakhir = data[data.length - 1];
+  const parsial = data.some((d) => typeof d.cakupan === 'number' && d.cakupan < 1);
+  const persen = typeof terakhir.cakupan === 'number' ? Math.round(terakhir.cakupan * 100) : null;
+  return { persen, parsial };
+}
+
 function barisTabel({ komoditas, hasil }) {
   const vol = ringkasVolatilitas(hasil.volatilitas);
   const perubahan = ringkasPerubahan(hasil.pasar_sama);
+  const cakupan = ringkasCakupan(hasil.data);
 
   const volTeks = vol.ok
     ? `${vol.teks} (${vol.nBulan} bulan)`
     : `${vol.teks}: ${vol.alasan} (${vol.nBulan} bulan)`;
   const perubahanTeks = perubahan.ok ? formatPersen(perubahan.persen) : perubahan.alasan;
+  const cakupanFlag = cakupan
+    ? ` (cakupan ${cakupan.persen ?? '-'}%, ${cakupan.parsial ? 'parsial' : 'penuh'})`
+    : '';
+  const pasarTeks = `${perubahan.nPasar} pasar sama${cakupanFlag}`;
+  const kosong = Array.isArray(hasil.bulan_tanpa_data) ? hasil.bulan_tanpa_data.length : 0;
+  const bulanAkhirTeks = (hasil.bulan_terakhir_seri ?? '-') + (kosong > 0 ? ` (${kosong} bulan kosong)` : '');
 
   const tr = document.createElement('tr');
-  [komoditas.nama, volTeks, perubahanTeks, String(perubahan.nPasar), hasil.bulan_terakhir_seri ?? '-']
+  [komoditas.nama, volTeks, perubahanTeks, pasarTeks, bulanAkhirTeks]
     .forEach((teks, i) => {
       const td = document.createElement('td');
       if (i === 0 && komoditas.id) td.dataset.komoditas = komoditas.id;

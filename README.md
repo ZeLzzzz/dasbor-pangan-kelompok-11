@@ -3,7 +3,7 @@
 Dasbor Harga Pangan Daerah: Beras dan Pangan Pokok per Provinsi (Target SDG 2.c).
 Final Project Web Development, kelompok 11.
 
-> Status: struktur proyek dan bahan mentor sudah siap. Halaman, route `/api/harga`, dan CRUD `/api/pantauan` dikerjakan kelompok.
+> Status: selesai dan tayang di [Vercel](https://dasbor-pangan-kelompok-11.vercel.app). Halaman frontend, route `/api/harga`, CRUD `/api/pantauan`, dan pengujian otomatis (`npm test`) sudah terintegrasi.
 >
 > Catatan: di brief, Jalur B tertulis "kelompok 12". Itu typo; Jalur B kasus ini dikerjakan kelompok 11.
 
@@ -94,7 +94,7 @@ npm test
 
 ## Jadwal koordinasi
 
-_Belum ditentukan._
+Koordinasi pembagian tugas, integrasi, dan pengecekan perubahan dilakukan melalui grup kelompok dan review Pull Request di GitHub.
 
 ## Bahan dari mentor
 
@@ -133,9 +133,12 @@ await pantauan.remove(id);        // true / false
 
 ## Uji wajib
 
-- Kenaikan 10.000 → 12.000 = +20%.
-- Harga nol atau kosong tidak menjadi pembagi.
-- Campuran mutu atau priceflag ditolak, dan jumlah pasar tampil.
+- Kenaikan 10.000 → 12.000 = +20% (`test/hitung.test.js`, `test/frontend-hitung.test.js`).
+- Harga nol atau kosong tidak menjadi pembagi (`test/hitung.test.js`, `test/frontend-hitung.test.js`).
+- Campuran mutu atau priceflag ditolak, dan jumlah pasar tampil (`test/harga.test.js`, `test/frontend-hitung.test.js`).
+- CRUD `/api/pantauan` beserta validasi 400 dan 404 (`test/pantauan.test.js`).
+
+Jalankan seluruh uji otomatis dengan `npm test` (19 tes lulus).
 
 ## Teknologi
 
@@ -143,18 +146,18 @@ HTML, Tailwind CSS, JavaScript (DOM, fetch), Express.js, GitHub, Vercel.
 
 ## Anggota
 
-Setiap anggota mengisi barisnya sendiri lewat PR.
-
 | Nama | Peran | GitHub |
 |---|---|---|
-| _belum diisi_ | Frontend | |
-| _belum diisi_ | Backend | |
-| _belum diisi_ | Integrasi | |
-| _belum diisi_ | Pengujian | |
+| Hazel Avriel Fauzan | Integrasi & Koordinator | `@ZeLzzzz` |
+| Fadhil Muhammad | Frontend UI & Fitur Pantauan (CRUD) | `@fadhilm290829-ship-it` |
+| Muhamad Rizky Ananda Siswoyo | Frontend Logic (Tabel Perbandingan) | `@butss123` |
+| Helmy Zahri Fajar Aulia Alhadi | Backend Harga & Pengujian | `@Helmy-theft` |
 
 ## Pengumpulan
 
-Link Vercel, repo GitHub, README ini, ZIP tanpa `node_modules`/`.env`, bukti uji, slide, dan kontribusi tiap anggota.
+- **Link Vercel:** https://dasbor-pangan-kelompok-11.vercel.app
+- **Repo GitHub:** https://github.com/ZeLzzzz/dasbor-pangan-kelompok-11
+- **Kelengkapan:** README ini, ZIP tanpa `node_modules`/`.env`, bukti uji (`npm test` dan tangkapan layar aplikasi), slide, dan kontribusi tiap anggota.
 
 ## Sumber dan lisensi data
 
