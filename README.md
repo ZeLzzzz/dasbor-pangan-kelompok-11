@@ -148,7 +148,6 @@ HTML, Tailwind CSS, JavaScript (DOM, fetch), Express.js, GitHub, Vercel.
 
 | Nama | Peran | GitHub |
 |---|---|---|
-| Hazel Avriel Fauzan | Integrasi & Koordinator | `@ZeLzzzz` |
 | Fadhil Muhammad | Frontend UI & Fitur Pantauan (CRUD) | `@fadhilm290829-ship-it` |
 | Muhamad Rizky Ananda Siswoyo | Frontend Logic (Tabel Perbandingan) | `@butss123` |
 | Helmy Zahri Fajar Aulia Alhadi | Backend Harga & Pengujian | `@Helmy-theft` |
